@@ -1,19 +1,77 @@
 {
   "app": "ZayNova",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "club": "ZAYED NOVA ESPORTS",
   "community": "ZayedNova",
   "invite_code": "M-CALKMCPQAQD",
   "captain": "zaeyd11",
   "network_mode": "offline_first_low_bandwidth",
+  "stadiums": [
+    {
+      "id": "nova_arena",
+      "name_ar": "ملعب نوفا الرئيسي",
+      "name_en": "Nova Main Arena",
+      "crowd_density": "full_stands",
+      "atmosphere_ar": "مدرجات ممتلئة وهتاف جماهيري مشتعل",
+      "atmosphere_en": "Packed stands and roaring crowd atmosphere"
+    },
+    {
+      "id": "zayed_night_bowl",
+      "name_ar": "استاد زايد الليلي",
+      "name_en": "Zayed Night Bowl",
+      "crowd_density": "derby_roar",
+      "atmosphere_ar": "أجواء ليلية حماسية وتشجيع متواصل",
+      "atmosphere_en": "Electric night lights and nonstop chants"
+    }
+  ],
+  "kits": [
+    {
+      "id": "home_nova",
+      "name_ar": "الزي الأساسي (أزرق نوفا وذهبي)",
+      "name_en": "Home Kit (Nova Blue & Gold)",
+      "home_color": "#0284C7",
+      "accent_color": "#FACC15"
+    },
+    {
+      "id": "away_obsidian",
+      "name_ar": "الزي الاحتياطي (أسود وأبيض)",
+      "name_en": "Away Kit (Obsidian & White)",
+      "home_color": "#111827",
+      "accent_color": "#F8FAFC"
+    }
+  ],
+  "formations": ["4-3-3", "4-4-2", "3-5-2"],
+  "squad": [
+    {"number": 10, "name": "Zayed", "role": "RW / CAP"},
+    {"number": 9, "name": "Tariq", "role": "ST"},
+    {"number": 8, "name": "Nova", "role": "CM"},
+    {"number": 4, "name": "Saif", "role": "CB"}
+  ],
   "tactics": {
     "default": "balanced",
     "presets": ["balanced", "high_press", "counter_attack"]
   },
+  "commentary": {
+    "default_lang": "ar",
+    "lines": {
+      "ar": {
+        "kickoff": "انطلقت صافرة البداية في ملعب زينوفا وسط حماس الجماهير!",
+        "pass": "تمريرة دقيقة وموزونة تنقل اللعب للأمام.",
+        "shot": "تسديدة قوية نحو المرمى! يا لها من لقطة!",
+        "goal": "قووول! هدف رائع يشعل المدرجات وجماهير زايد نوفا!",
+        "save": "تصدٍ رائع وحضور قوي يحافظ على النتيجة!"
+      },
+      "en": {
+        "kickoff": "Kickoff is underway at ZayNova Stadium with the crowd roaring!",
+        "pass": "Crisp pass moving the play forward.",
+        "shot": "Powerful strike towards goal!",
+        "goal": "GOAL! A clinical finish that erupts the stands!",
+        "save": "Big save to keep the scoreline alive!"
+      }
+    }
+  },
   "match_config": {
     "duration_seconds": 90,
-    "ball_friction": 0.982,
-    "sprint_stamina_drain": 1.4,
-    "stamina_recovery": 0.85
+    "ball_friction": 0.982
   }
 }
