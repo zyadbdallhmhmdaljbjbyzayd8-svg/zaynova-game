@@ -17,7 +17,7 @@ case "$OP" in
     openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 \
       -in "$SRC" -out "$ENC" -pass "pass:$PASS"
     sha256sum "$ENC" > "$ENC.sha256"
-    echo "✅ تم تشفير البيانات -> $ENC"
+    echo "✅ تم التشفير -> $ENC"
     ;;
   dec)
     openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 \

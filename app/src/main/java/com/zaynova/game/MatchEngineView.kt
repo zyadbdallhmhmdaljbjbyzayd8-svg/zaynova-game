@@ -14,19 +14,18 @@ import kotlin.math.min
 class MatchEngineView(
     context: Context,
     private val friction: Float = 0.982f,
-    private val onEventTriggered: (eventType: String, home: Int, away: Int, stamina: Int) -> Unit
+    private val onHudUpdated: (home: Int, away: Int, stamina: Int, tactic: String, goalScored: Boolean) -> Unit
 ) : View(context) {
 
-    private val standsPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val crowdPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pitchPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#D8FFFFFF")
+        color = Color.parseColor("#CCFFFFFF")
         style = Paint.Style.STROKE
         strokeWidth = 4f
     }
     private val homePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0284C7") }
-    private val awayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#EA580C") }
+    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FACC15") }
+    private val awayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F97316") }
     private val ballPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val ballBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.BLACK
@@ -51,8 +50,7 @@ class MatchEngineView(
 
     private var stamina = 100f
     private var sprinting = false
-    private var tactic = "balanced"
-    private var stadiumId = "nova_arena"
+    private var tactic = "متوازن"
     private var homeGoals = 0
     private var awayGoals = 0
 
@@ -62,50 +60,47 @@ class MatchEngineView(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        widthF = max(640f, w.toFloat())
+        widthF = max(600f, w.toFloat())
         heightF = max(360f, h.toFloat())
         resetPositions(keepScore = true)
     }
 
     fun applyKitColors(homeHex: String, accentHex: String) {
-        homePaint.color = Color.parseColor(homeHex)
-        linePaint.color = Color.parseColor(accentHex)
-        postInvalidateOnAnimation()
-    }
-
-    fun setStadium(newStadiumId: String) {
-        stadiumId = newStadiumId
-        postInvalidateOnAnimation()
+        runCatching {
+            homePaint.color = Color.parseColor(homeHex)
+            accentPaint.color = Color.parseColor(accentHex)
+            invalidate()
+        }
     }
 
     fun setTactic(newTactic: String) {
         tactic = newTactic
+        notifyHud(goalScored = false)
     }
 
     fun toggleSprint() {
         sprinting = !sprinting && stamina > 8f
+        notifyHud(goalScored = false)
     }
 
     fun triggerPass() {
         val dx = mateX - ballX
         val dy = mateY - ballY
         val dist = max(1f, hypot(dx, dy))
-        ballVx = (dx / dist) * 19f
-        ballVy = (dy / dist) * 19f
+        ballVx = (dx / dist) * 18f
+        ballVy = (dy / dist) * 18f
         playerX = mateX
         playerY = mateY
-        onEventTriggered("pass", homeGoals, awayGoals, stamina.toInt())
     }
 
     fun triggerShot() {
-        val goalX = widthF - 56f
+        val goalX = widthF - 48f
         val goalY = heightF * 0.5f
         val dx = goalX - ballX
         val dy = goalY - ballY
         val dist = max(1f, hypot(dx, dy))
-        ballVx = (dx / dist) * 28f
-        ballVy = (dy / dist) * 28f
-        onEventTriggered("shot", homeGoals, awayGoals, stamina.toInt())
+        ballVx = (dx / dist) * 26f
+        ballVy = (dy / dist) * 26f
     }
 
     fun resetMatch() {
@@ -113,7 +108,7 @@ class MatchEngineView(
         awayGoals = 0
         stamina = 100f
         resetPositions(keepScore = false)
-        onEventTriggered("kickoff", homeGoals, awayGoals, stamina.toInt())
+        notifyHud(goalScored = false)
     }
 
     private fun resetPositions(keepScore: Boolean) {
@@ -122,18 +117,18 @@ class MatchEngineView(
             awayGoals = 0
         }
         playerX = widthF * 0.35f
-        playerY = heightF * 0.52f
+        playerY = heightF * 0.5f
         targetX = playerX
         targetY = playerY
 
-        mateX = widthF * 0.46f
-        mateY = heightF * 0.34f
+        mateX = widthF * 0.45f
+        mateY = heightF * 0.30f
 
         oppX = widthF * 0.68f
-        oppY = heightF * 0.52f
+        oppY = heightF * 0.5f
 
         ballX = widthF * 0.5f
-        ballY = heightF * 0.52f
+        ballY = heightF * 0.5f
         ballVx = 0f
         ballVy = 0f
     }
@@ -156,8 +151,8 @@ class MatchEngineView(
 
     fun stepFrame() {
         val speedFactor = when (tactic) {
-            "high_press" -> 1.15f
-            "counter_attack" -> 1.2f
+            "هجوم" -> 1.18f
+            "دفاع" -> 1.05f
             else -> 1.0f
         }
         val moveSpeed = (if (sprinting && stamina > 1f) 9.5f else 5.8f) * speedFactor
@@ -179,19 +174,14 @@ class MatchEngineView(
             }
         }
 
-        val topPitch = heightF * 0.16f
-        val bottomPitch = heightF * 0.86f
-        val leftPitch = 44f
-        val rightPitch = widthF - 44f
-
-        playerX = playerX.coerceIn(leftPitch, rightPitch)
-        playerY = playerY.coerceIn(topPitch, bottomPitch)
+        playerX = playerX.coerceIn(36f, widthF - 36f)
+        playerY = playerY.coerceIn(36f, heightF - 36f)
 
         val chaseX = ballX - oppX
         val chaseY = ballY - oppY
         val chaseDist = max(1f, hypot(chaseX, chaseY))
-        oppX += (chaseX / chaseDist) * 3.1f
-        oppY += (chaseY / chaseDist) * 3.1f
+        oppX += (chaseX / chaseDist) * 3.2f
+        oppY += (chaseY / chaseDist) * 3.2f
 
         val pBallDx = ballX - playerX
         val pBallDy = ballY - playerY
@@ -208,80 +198,61 @@ class MatchEngineView(
         ballVx *= friction
         ballVy *= friction
 
-        if (ballY < topPitch + 8f) {
-            ballY = topPitch + 8f
+        if (ballY < 32f) {
+            ballY = 32f
             ballVy = -ballVy * 0.8f
-        } else if (ballY > bottomPitch - 8f) {
-            ballY = bottomPitch - 8f
+        } else if (ballY > heightF - 32f) {
+            ballY = heightF - 32f
             ballVy = -ballVy * 0.8f
         }
 
-        val goalTop = heightF * 0.40f
+        val goalTop = heightF * 0.36f
         val goalBottom = heightF * 0.64f
-        if (ballX >= rightPitch - 8f && ballY in goalTop..goalBottom) {
+        var goalScored = false
+        if (ballX >= widthF - 36f && ballY in goalTop..goalBottom) {
             homeGoals++
+            goalScored = true
             resetPositions(keepScore = true)
-            onEventTriggered("goal", homeGoals, awayGoals, stamina.toInt())
-        } else if (ballX <= leftPitch + 8f && ballY in goalTop..goalBottom) {
+        } else if (ballX <= 36f && ballY in goalTop..goalBottom) {
             awayGoals++
             resetPositions(keepScore = true)
-            onEventTriggered("save", homeGoals, awayGoals, stamina.toInt())
         } else {
-            ballX = ballX.coerceIn(leftPitch + 8f, rightPitch - 8f)
-            if (ballX == leftPitch + 8f || ballX == rightPitch - 8f) ballVx = -ballVx * 0.7f
+            ballX = ballX.coerceIn(32f, widthF - 32f)
+            if (ballX == 32f || ballX == widthF - 32f) ballVx = -ballVx * 0.7f
         }
 
-        onEventTriggered("tick", homeGoals, awayGoals, stamina.toInt())
+        notifyHud(goalScored = goalScored)
         postInvalidateOnAnimation()
+    }
+
+    private fun notifyHud(goalScored: Boolean) {
+        onHudUpdated(homeGoals, awayGoals, stamina.toInt(), tactic, goalScored)
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        // المدرجات العلوية والسفلية والجماهير
-        standsPaint.color = if (stadiumId == "zayed_night_bowl") Color.parseColor("#0F172A") else Color.parseColor("#1E293B")
-        canvas.drawRect(0f, 0f, widthF, heightF * 0.16f, standsPaint)
-        canvas.drawRect(0f, heightF * 0.86f, widthF, heightF, standsPaint)
-
-        val crowdColors = intArrayOf(
-            Color.parseColor("#FACC15"),
-            Color.parseColor("#38BDF8"),
-            Color.parseColor("#F8FAFC"),
-            Color.parseColor("#F97316")
-        )
-        var idx = 0
-        var y = 12f
-        while (y < heightF * 0.15f) {
-            var x = 16f
-            while (x < widthF - 16f) {
-                crowdPaint.color = crowdColors[idx % crowdColors.size]
-                canvas.drawCircle(x, y, 4.5f, crowdPaint)
-                idx++
-                x += 22f
-            }
-            y += 16f
-        }
-
-        // أرضية الملعب
-        val pitchTop = heightF * 0.16f
-        val pitchBottom = heightF * 0.86f
-        val pitchH = pitchBottom - pitchTop
         val stripes = 10
-        val stripeW = (widthF - 88f) / stripes
+        val stripeW = widthF / stripes
         for (i in 0 until stripes) {
             pitchPaint.color = if (i % 2 == 0) Color.parseColor("#14532D") else Color.parseColor("#166534")
-            canvas.drawRect(44f + i * stripeW, pitchTop, 44f + (i + 1) * stripeW, pitchBottom, pitchPaint)
+            canvas.drawRect(i * stripeW, 0f, (i + 1) * stripeW, heightF, pitchPaint)
         }
 
-        canvas.drawRect(44f, pitchTop, widthF - 44f, pitchBottom, linePaint)
-        canvas.drawLine(widthF * 0.5f, pitchTop, widthF * 0.5f, pitchBottom, linePaint)
-        canvas.drawCircle(widthF * 0.5f, pitchTop + pitchH * 0.5f, min(widthF, pitchH) * 0.16f, linePaint)
+        val margin = 28f
+        canvas.drawRect(margin, margin, widthF - margin, heightF - margin, linePaint)
+        canvas.drawLine(widthF * 0.5f, margin, widthF * 0.5f, heightF - margin, linePaint)
+        canvas.drawCircle(widthF * 0.5f, heightF * 0.5f, min(widthF, heightF) * 0.14f, linePaint)
 
-        // اللاعبون والكرة
-        canvas.drawCircle(mateX, mateY, 17f, homePaint)
-        canvas.drawCircle(oppX, oppY, 17f, awayPaint)
+        val penW = widthF * 0.14f
+        val penH = heightF * 0.46f
+        canvas.drawRect(RectF(margin, (heightF - penH) * 0.5f, margin + penW, (heightF + penH) * 0.5f), linePaint)
+        canvas.drawRect(RectF(widthF - margin - penW, (heightF - penH) * 0.5f, widthF - margin, (heightF + penH) * 0.5f), linePaint)
+
+        canvas.drawCircle(mateX, mateY, 18f, homePaint)
+        canvas.drawCircle(oppX, oppY, 18f, awayPaint)
         canvas.drawCircle(playerX, playerY, 20f, homePaint)
-        canvas.drawCircle(playerX, playerY, 20f, linePaint)
+        canvas.drawCircle(playerX, playerY, 20f, accentPaint)
 
         canvas.drawCircle(ballX, ballY, 10f, ballPaint)
         canvas.drawCircle(ballX, ballY, 10f, ballBorder)
