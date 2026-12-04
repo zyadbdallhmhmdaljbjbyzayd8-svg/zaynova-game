@@ -14,7 +14,7 @@ import kotlin.math.min
 class MatchEngineView(
     context: Context,
     private val friction: Float = 0.982f,
-    private val onHudUpdated: (home: Int, away: Int, stamina: Int, tactic: String, goalScored: Boolean) -> Unit
+    private val onHudUpdated: (home: Int, away: Int, stamina: Int, tactic: String, homeScored: Boolean, awayScored: Boolean) -> Unit
 ) : View(context) {
 
     private val pitchPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -51,6 +51,7 @@ class MatchEngineView(
     private var stamina = 100f
     private var sprinting = false
     private var tactic = "متوازن"
+    private var teamPower = 3150
     private var homeGoals = 0
     private var awayGoals = 0
 
@@ -65,6 +66,10 @@ class MatchEngineView(
         resetPositions(keepScore = true)
     }
 
+    fun setTeamPower(power: Int) {
+        teamPower = max(2500, power)
+    }
+
     fun applyKitColors(homeHex: String, accentHex: String) {
         runCatching {
             homePaint.color = Color.parseColor(homeHex)
@@ -75,20 +80,22 @@ class MatchEngineView(
 
     fun setTactic(newTactic: String) {
         tactic = newTactic
-        notifyHud(goalScored = false)
+        notifyHud(homeScored = false, awayScored = false)
     }
 
     fun toggleSprint() {
         sprinting = !sprinting && stamina > 8f
-        notifyHud(goalScored = false)
+        notifyHud(homeScored = false, awayScored = false)
     }
 
     fun triggerPass() {
         val dx = mateX - ballX
         val dy = mateY - ballY
         val dist = max(1f, hypot(dx, dy))
-        ballVx = (dx / dist) * 18f
-        ballVy = (dy / dist) * 18f
+        val powerBoost = ((teamPower - 3000) / 300f).coerceIn(0f, 4f)
+        val passSpeed = 18f + powerBoost
+        ballVx = (dx / dist) * passSpeed
+        ballVy = (dy / dist) * passSpeed
         playerX = mateX
         playerY = mateY
     }
@@ -99,8 +106,10 @@ class MatchEngineView(
         val dx = goalX - ballX
         val dy = goalY - ballY
         val dist = max(1f, hypot(dx, dy))
-        ballVx = (dx / dist) * 26f
-        ballVy = (dy / dist) * 26f
+        val shotBoost = ((teamPower - 3000) / 220f).coerceIn(0f, 6f)
+        val shotSpeed = 26f + shotBoost
+        ballVx = (dx / dist) * shotSpeed
+        ballVy = (dy / dist) * shotSpeed
     }
 
     fun resetMatch() {
@@ -108,7 +117,7 @@ class MatchEngineView(
         awayGoals = 0
         stamina = 100f
         resetPositions(keepScore = false)
-        notifyHud(goalScored = false)
+        notifyHud(homeScored = false, awayScored = false)
     }
 
     private fun resetPositions(keepScore: Boolean) {
@@ -155,7 +164,8 @@ class MatchEngineView(
             "دفاع" -> 1.05f
             else -> 1.0f
         }
-        val moveSpeed = (if (sprinting && stamina > 1f) 9.5f else 5.8f) * speedFactor
+        val powerSpeed = ((teamPower - 3000) / 800f).coerceIn(0f, 1.5f)
+        val moveSpeed = ((if (sprinting && stamina > 1f) 9.5f else 5.8f) + powerSpeed) * speedFactor
 
         if (sprinting) {
             stamina = max(0f, stamina - 1.2f)
@@ -208,25 +218,27 @@ class MatchEngineView(
 
         val goalTop = heightF * 0.36f
         val goalBottom = heightF * 0.64f
-        var goalScored = false
+        var homeScored = false
+        var awayScored = false
         if (ballX >= widthF - 36f && ballY in goalTop..goalBottom) {
             homeGoals++
-            goalScored = true
+            homeScored = true
             resetPositions(keepScore = true)
         } else if (ballX <= 36f && ballY in goalTop..goalBottom) {
             awayGoals++
+            awayScored = true
             resetPositions(keepScore = true)
         } else {
             ballX = ballX.coerceIn(32f, widthF - 32f)
             if (ballX == 32f || ballX == widthF - 32f) ballVx = -ballVx * 0.7f
         }
 
-        notifyHud(goalScored = goalScored)
+        notifyHud(homeScored = homeScored, awayScored = awayScored)
         postInvalidateOnAnimation()
     }
 
-    private fun notifyHud(goalScored: Boolean) {
-        onHudUpdated(homeGoals, awayGoals, stamina.toInt(), tactic, goalScored)
+    private fun notifyHud(homeScored: Boolean, awayScored: Boolean) {
+        onHudUpdated(homeGoals, awayGoals, stamina.toInt(), tactic, homeScored, awayScored)
     }
 
     override fun onDraw(canvas: Canvas) {

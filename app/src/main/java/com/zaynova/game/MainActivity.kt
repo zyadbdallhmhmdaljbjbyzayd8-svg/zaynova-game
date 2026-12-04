@@ -31,15 +31,27 @@ class MainActivity : AppCompatActivity() {
 
     private var gp = 215000
     private var coins = 100
+    private var teamPower = 3150
     private var clubName = "ZAYED NOVA ESPORTS"
     private var captain = "zaeyd11"
     private var inviteCode = "M-CALKMCPQAQD"
     private var inMatch = false
+    private var matchSecondsLeft = 90
+    private var frameTick = 0
 
     private val loopRunnable = object : Runnable {
         override fun run() {
             if (inMatch) {
                 matchView.stepFrame()
+                frameTick++
+                if (frameTick >= 60) {
+                    frameTick = 0
+                    if (matchSecondsLeft > 0) {
+                        matchSecondsLeft--
+                    } else {
+                        finishMatch()
+                    }
+                }
             }
             handler.postDelayed(this, 16L)
         }
@@ -54,10 +66,13 @@ class MainActivity : AppCompatActivity() {
 
         gp = prefs.getInt("gp", pack.optInt("gp", 215000))
         coins = prefs.getInt("coins", pack.optInt("coins", 100))
+        teamPower = prefs.getInt("team_power", pack.optInt("base_power", 3150))
         clubName = prefs.getString("club_name", pack.optString("club", "ZAYED NOVA ESPORTS")) ?: "ZAYED NOVA ESPORTS"
         captain = prefs.getString("captain", pack.optString("captain", "zaeyd11")) ?: "zaeyd11"
         inviteCode = pack.optString("invite_code", "M-CALKMCPQAQD")
 
+        val matchDuration = pack.optJSONObject("match_config")?.optInt("duration_seconds", 90) ?: 90
+        matchSecondsLeft = matchDuration
         val friction = pack.optJSONObject("match_config")?.optDouble("ball_friction", 0.982)?.toFloat() ?: 0.982f
 
         val root = LinearLayout(this).apply {
@@ -116,16 +131,17 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        matchView = MatchEngineView(this, friction) { home, away, stamina, tactic, goalScored ->
-            if (goalScored) {
+        matchView = MatchEngineView(this, friction) { home, away, stamina, tactic, homeScored, _ ->
+            if (homeScored) {
                 gp += 500
                 prefs.edit().putInt("gp", gp).apply()
                 refreshTopBar()
             }
             if (inMatch) {
-                guideText.text = "النتيجة: $home - $away | الطاقة: $stamina% | التكتيك: $tactic"
+                guideText.text = "الوقت: ${matchSecondsLeft}ث | النتيجة: $home - $away | الطاقة: $stamina% | التكتيك: $tactic"
             }
         }.apply {
+            setTeamPower(teamPower)
             visibility = View.GONE
         }
 
@@ -197,6 +213,16 @@ class MainActivity : AppCompatActivity() {
         renderSection("النادي", prefs)
     }
 
+    private fun finishMatch() {
+        exitMatchMode()
+        gp += 1000
+        getSharedPreferences("zaynova_full_prefs", Context.MODE_PRIVATE).edit().putInt("gp", gp).apply()
+        refreshTopBar()
+        panelContent.removeAllViews()
+        addInfoCard("🏁 انتهت المباراة! تم إضافة مكافأة +1000 GP إلى رصيد $clubName.")
+        addCardButton("لعب مباراة جديدة") { startMatchMode() }
+    }
+
     private fun exitMatchMode() {
         inMatch = false
         matchView.visibility = View.GONE
@@ -211,12 +237,19 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#FBBF24"))
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 28, 0)
+            setPadding(0, 0, 24, 0)
         }
         val gpTv = TextView(this).apply {
             text = "Ⓖ $gp"
             setTextColor(Color.parseColor("#60A5FA"))
             textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 24, 0)
+        }
+        val powerTv = TextView(this).apply {
+            text = "⚡ $teamPower"
+            setTextColor(Color.parseColor("#34D399"))
+            textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -228,6 +261,7 @@ class MainActivity : AppCompatActivity() {
         }
         topBar.addView(coinsTv)
         topBar.addView(gpTv)
+        topBar.addView(powerTv)
         topBar.addView(clubTv)
     }
 
@@ -238,7 +272,7 @@ class MainActivity : AppCompatActivity() {
 
         when (section) {
             "النادي" -> {
-                addInfoCard("النادي: $clubName\nالقائد: $captain | الرمز: $inviteCode")
+                addInfoCard("النادي: $clubName\nالقائد: $captain | الرمز: $inviteCode\nقوة الفريق: $teamPower")
                 val clubInput = EditText(this).apply {
                     hint = "اسم النادي الخاص بك"
                     setText(clubName)
@@ -272,6 +306,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             "فريقي" -> {
+                addInfoCard("قوة الفريق الحالية: $teamPower")
                 val squad = pack.optJSONArray("squad")
                 for (i in 0 until (squad?.length() ?: 0)) {
                     val p = squad?.optJSONObject(i) ?: continue
@@ -287,12 +322,15 @@ class MainActivity : AppCompatActivity() {
                     val name = a.optString("name")
                     val costGp = a.optInt("cost_gp", 2000)
                     val player = a.optString("player")
-                    addCardButton("$name — $player ($costGp GP)") {
+                    val bonus = a.optInt("power_bonus", 20)
+                    addCardButton("$name — $player ($costGp GP | +$bonus قوة)") {
                         if (gp >= costGp) {
                             gp -= costGp
-                            prefs.edit().putInt("gp", gp).apply()
+                            teamPower += bonus
+                            matchView.setTeamPower(teamPower)
+                            prefs.edit().putInt("gp", gp).putInt("team_power", teamPower).apply()
                             refreshTopBar()
-                            addInfoCard("🎉 تم التوقيع مع: $player")
+                            addInfoCard("🎉 تم التوقيع مع: $player (قوة الفريق الآن: $teamPower)")
                         } else {
                             addInfoCard("⚠️ رصيد GP غير كافٍ.")
                         }
@@ -306,13 +344,16 @@ class MainActivity : AppCompatActivity() {
                     val name = item.optString("name")
                     val costCoins = item.optInt("cost_coins", 30)
                     val rewardGp = item.optInt("reward_gp", 1500)
-                    addCardButton("$name ($costCoins عملة -> +$rewardGp GP)") {
+                    val bonus = item.optInt("power_bonus", 10)
+                    addCardButton("$name ($costCoins عملة -> +$rewardGp GP و +$bonus قوة)") {
                         if (coins >= costCoins) {
                             coins -= costCoins
                             gp += rewardGp
-                            prefs.edit().putInt("coins", coins).putInt("gp", gp).apply()
+                            teamPower += bonus
+                            matchView.setTeamPower(teamPower)
+                            prefs.edit().putInt("coins", coins).putInt("gp", gp).putInt("team_power", teamPower).apply()
                             refreshTopBar()
-                            addInfoCard("✅ تم الشراء وإضافة +$rewardGp GP.")
+                            addInfoCard("✅ تم الشراء وإضافة +$rewardGp GP و +$bonus قوة.")
                         } else {
                             addInfoCard("⚠️ رصيد العملات غير كافٍ.")
                         }
@@ -336,11 +377,13 @@ class MainActivity : AppCompatActivity() {
                 val drills = pack.optJSONArray("academy_drills")
                 for (i in 0 until (drills?.length() ?: 0)) {
                     val drill = drills?.optString(i) ?: continue
-                    addCardButton("تدريب: $drill (+1000 GP)") {
+                    addCardButton("تدريب: $drill (+1000 GP و +5 قوة)") {
                         gp += 1000
-                        prefs.edit().putInt("gp", gp).apply()
+                        teamPower += 5
+                        matchView.setTeamPower(teamPower)
+                        prefs.edit().putInt("gp", gp).putInt("team_power", teamPower).apply()
                         refreshTopBar()
-                        addInfoCard("🎯 تم إكمال التدريب (+1000 GP).")
+                        addInfoCard("🎯 تم إكمال التدريب (+1000 GP و +5 قوة).")
                     }
                 }
             }
@@ -359,11 +402,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun startMatchMode() {
         inMatch = true
+        frameTick = 0
+        matchSecondsLeft = pack.optJSONObject("match_config")?.optInt("duration_seconds", 90) ?: 90
+        matchView.setTeamPower(teamPower)
         panelScroll.visibility = View.GONE
         matchView.visibility = View.VISIBLE
         matchControlsBar.visibility = View.VISIBLE
         matchView.resetMatch()
-        guideText.text = "المباراة جارية — تحكم باللمس أو الأزرار"
+        guideText.text = "الوقت: ${matchSecondsLeft}ث — المباراة جارية"
     }
 
     private fun setupMatchControls(prefs: android.content.SharedPreferences) {
@@ -379,7 +425,14 @@ class MainActivity : AppCompatActivity() {
                 matchView.setTactic(list[nextIdx])
             }
         }
-        val resetBtn = Button(this).apply { text = "إعادة"; setOnClickListener { matchView.resetMatch() } }
+        val resetBtn = Button(this).apply {
+            text = "إعادة"
+            setOnClickListener {
+                frameTick = 0
+                matchSecondsLeft = pack.optJSONObject("match_config")?.optInt("duration_seconds", 90) ?: 90
+                matchView.resetMatch()
+            }
+        }
 
         matchControlsBar.addView(passBtn)
         matchControlsBar.addView(shootBtn)

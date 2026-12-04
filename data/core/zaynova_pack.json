@@ -1,12 +1,13 @@
 {
   "app": "ZayNova",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "club": "ZAYED NOVA ESPORTS",
   "community": "ZayedNova",
   "invite_code": "M-CALKMCPQAQD",
   "captain": "zaeyd11",
   "gp": 215000,
   "coins": 100,
+  "base_power": 3150,
   "squad": [
     {"name": "زايد 11", "pos": "RWF", "ovr": 94},
     {"name": "طارق نوفا", "pos": "CF", "ovr": 93},
@@ -21,14 +22,14 @@
     {"id": "daily_trial", "title": "محاولات يومية", "desc": "تسديد ركلة يومية وربح نقاط خبرة وجوائز"}
   ],
   "agents": [
-    {"name": "وكيل الهجوم المميز", "cost_gp": 2500, "player": "قناص نوفا (95 OVR)"},
-    {"name": "وكيل الوسط وصناعة اللعب", "cost_gp": 2000, "player": "مايسترو زايد (93 OVR)"},
-    {"name": "وكيل الدفاع والصلابة", "cost_gp": 1800, "player": "صخرة الجبجبي (92 OVR)"}
+    {"name": "وكيل الهجوم المميز", "cost_gp": 2500, "player": "قناص نوفا (95 OVR)", "power_bonus": 35},
+    {"name": "وكيل الوسط وصناعة اللعب", "cost_gp": 2000, "player": "مايسترو زايد (93 OVR)", "power_bonus": 25},
+    {"name": "وكيل الدفاع والصلابة", "cost_gp": 1800, "player": "صخرة الجبجبي (92 OVR)", "power_bonus": 20}
   ],
   "store_items": [
-    {"name": "حزمة نادي ZAYED NOVA ESPORTS", "cost_coins": 50, "reward_gp": 3000},
-    {"name": "طقم الملعب الخاص بالمجتمع", "cost_coins": 30, "reward_gp": 1500},
-    {"name": "بطاقة تطوير المدرب واللاعبين", "cost_coins": 25, "reward_gp": 2000}
+    {"name": "حزمة نادي ZAYED NOVA ESPORTS", "cost_coins": 50, "reward_gp": 3000, "power_bonus": 15},
+    {"name": "طقم الملعب الخاص بالمجتمع", "cost_coins": 30, "reward_gp": 1500, "power_bonus": 10},
+    {"name": "بطاقة تطوير المدرب واللاعبين", "cost_coins": 25, "reward_gp": 2000, "power_bonus": 15}
   ],
   "missions": [
     "سجّل هدفاً في وضع المباراة (+1500 GP)",
