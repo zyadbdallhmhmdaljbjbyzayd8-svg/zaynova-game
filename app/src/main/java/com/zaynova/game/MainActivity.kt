@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val prefs = getSharedPreferences("zaynova_v150_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences("zaynova_v160_prefs", Context.MODE_PRIVATE)
         val rawPack = assets.open("zaynova_pack.json").bufferedReader().use { it.readText() }
         pack = JSONObject(rawPack)
 
@@ -221,7 +221,7 @@ class MainActivity : AppCompatActivity() {
     private fun finishMatch() {
         exitMatchMode()
         gp += 1000
-        getSharedPreferences("zaynova_v150_prefs", Context.MODE_PRIVATE).edit().putInt("gp", gp).apply()
+        getSharedPreferences("zaynova_v160_prefs", Context.MODE_PRIVATE).edit().putInt("gp", gp).apply()
         refreshTopBar()
         panelContent.removeAllViews()
         addInfoCard("🏁 انتهت المباراة! تم إضافة مكافأة +1000 GP إلى رصيد $clubName.")
