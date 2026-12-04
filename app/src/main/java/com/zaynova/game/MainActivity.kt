@@ -9,7 +9,9 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -32,7 +34,6 @@ class MainActivity : AppCompatActivity() {
     private var clubName = "ZAYED NOVA ESPORTS"
     private var captain = "zaeyd11"
     private var inviteCode = "M-CALKMCPQAQD"
-    private var currentSection = "الصفحة الرئيسية"
     private var inMatch = false
 
     private val loopRunnable = object : Runnable {
@@ -47,14 +48,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val prefs = getSharedPreferences("zaynova_ui_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences("zaynova_full_prefs", Context.MODE_PRIVATE)
         val rawPack = assets.open("zaynova_pack.json").bufferedReader().use { it.readText() }
         pack = JSONObject(rawPack)
 
         gp = prefs.getInt("gp", pack.optInt("gp", 215000))
         coins = prefs.getInt("coins", pack.optInt("coins", 100))
-        clubName = pack.optString("club", "ZAYED NOVA ESPORTS")
-        captain = pack.optString("captain", "zaeyd11")
+        clubName = prefs.getString("club_name", pack.optString("club", "ZAYED NOVA ESPORTS")) ?: "ZAYED NOVA ESPORTS"
+        captain = prefs.getString("captain", pack.optString("captain", "zaeyd11")) ?: "zaeyd11"
         inviteCode = pack.optString("invite_code", "M-CALKMCPQAQD")
 
         val friction = pack.optJSONObject("match_config")?.optDouble("ball_friction", 0.982)?.toFloat() ?: 0.982f
@@ -65,7 +66,6 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#060A14"))
         }
 
-        // الشريط العلوي: عملات + GP + هوية النادي
         topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.parseColor("#0D1322"))
@@ -74,29 +74,40 @@ class MainActivity : AppCompatActivity() {
         }
         refreshTopBar()
 
-        // التبويبات الرئيسية الأربعة
+        val tabsScroll = HorizontalScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0A101D"))
+            isHorizontalScrollBarEnabled = false
+        }
         val tabsBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#0A101D"))
             setPadding(12, 6, 12, 6)
         }
-        val mainTabs = listOf("الصفحة الرئيسية", "متجر", "أكاديمية", "إضافات")
-        for (tab in mainTabs) {
+
+        val sections = listOf(
+            "النادي",
+            "المباريات",
+            "فريقي",
+            "العقود",
+            "المتجر",
+            "المهمات",
+            "الأكاديمية",
+            "الإضافات",
+            "البيانات"
+        )
+        for (sec in sections) {
             val btn = Button(this).apply {
-                text = tab
+                text = sec
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
                 setOnClickListener {
-                    inMatch = false
-                    matchControlsBar.visibility = View.GONE
-                    renderSection(tab, prefs)
+                    exitMatchMode()
+                    renderSection(sec, prefs)
                 }
             }
             tabsBar.addView(btn)
         }
+        tabsScroll.addView(tabsBar)
 
-        // منطقة المحتوى الوسطى
         val centerFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -147,7 +158,6 @@ class MainActivity : AppCompatActivity() {
         centerFrame.addView(matchView)
         centerFrame.addView(matchControlsBar, ctrlParams)
 
-        // الشريط السفلي: زر العودة + دليل الوضع
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -162,9 +172,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#0284C7"))
             setTextColor(Color.WHITE)
             setOnClickListener {
-                inMatch = false
-                matchControlsBar.visibility = View.GONE
-                renderSection("الصفحة الرئيسية", prefs)
+                exitMatchMode()
+                renderSection("النادي", prefs)
             }
         }
 
@@ -180,12 +189,19 @@ class MainActivity : AppCompatActivity() {
         bottomBar.addView(guideText)
 
         root.addView(topBar)
-        root.addView(tabsBar)
+        root.addView(tabsScroll)
         root.addView(centerFrame)
         root.addView(bottomBar)
 
         setContentView(root)
-        renderSection("الصفحة الرئيسية", prefs)
+        renderSection("النادي", prefs)
+    }
+
+    private fun exitMatchMode() {
+        inMatch = false
+        matchView.visibility = View.GONE
+        matchControlsBar.visibility = View.GONE
+        panelScroll.visibility = View.VISIBLE
     }
 
     private fun refreshTopBar() {
@@ -216,74 +232,127 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderSection(section: String, prefs: android.content.SharedPreferences) {
-        currentSection = section
-        matchView.visibility = View.GONE
-        panelScroll.visibility = View.VISIBLE
         panelContent.removeAllViews()
         refreshTopBar()
         guideText.text = "دليل الوضع — القسم الحالي: $section"
 
         when (section) {
-            "الصفحة الرئيسية" -> {
-                val cards = pack.optJSONArray("home_cards")
-                for (i in 0 until (cards?.length() ?: 0)) {
-                    val obj = cards?.optJSONObject(i) ?: continue
-                    val id = obj.optString("id")
-                    val title = obj.optString("title")
-                    val subtitle = obj.optString("subtitle")
-                    addCardButton("$title — $subtitle") {
-                        if (id == "match") {
-                            startMatchMode()
+            "النادي" -> {
+                addInfoCard("النادي: $clubName\nالقائد: $captain | الرمز: $inviteCode")
+                val clubInput = EditText(this).apply {
+                    hint = "اسم النادي الخاص بك"
+                    setText(clubName)
+                    setTextColor(Color.WHITE)
+                    setHintTextColor(Color.GRAY)
+                }
+                val capInput = EditText(this).apply {
+                    hint = "اسم القائد"
+                    setText(captain)
+                    setTextColor(Color.WHITE)
+                    setHintTextColor(Color.GRAY)
+                }
+                panelContent.addView(clubInput)
+                panelContent.addView(capInput)
+                addCardButton("حفظ واعتماد بيانات النادي") {
+                    clubName = clubInput.text.toString().trim().ifEmpty { "ZAYED NOVA ESPORTS" }
+                    captain = capInput.text.toString().trim().ifEmpty { "zaeyd11" }
+                    prefs.edit().putString("club_name", clubName).putString("captain", captain).apply()
+                    refreshTopBar()
+                    addInfoCard("✅ تم تحديث النادي: $clubName ($captain)")
+                }
+                addCardButton("بدء مباراة فورية الآن") { startMatchMode() }
+            }
+            "المباريات" -> {
+                val modes = pack.optJSONArray("modes")
+                for (i in 0 until (modes?.length() ?: 0)) {
+                    val m = modes?.optJSONObject(i) ?: continue
+                    val title = m.optString("title")
+                    val desc = m.optString("desc")
+                    addCardButton("$title — $desc") { startMatchMode() }
+                }
+            }
+            "فريقي" -> {
+                val squad = pack.optJSONArray("squad")
+                for (i in 0 until (squad?.length() ?: 0)) {
+                    val p = squad?.optJSONObject(i) ?: continue
+                    addInfoCard("اللاعب: ${p.optString("name")} | المركز: ${p.optString("pos")} | التقييم: ${p.optInt("ovr")}")
+                }
+                addCardButton("طقم أزرق وذهبي") { matchView.applyKitColors("#0284C7", "#FACC15") }
+                addCardButton("طقم قرمزي وأبيض") { matchView.applyKitColors("#DC2626", "#FFFFFF") }
+            }
+            "العقود" -> {
+                val agents = pack.optJSONArray("agents")
+                for (i in 0 until (agents?.length() ?: 0)) {
+                    val a = agents?.optJSONObject(i) ?: continue
+                    val name = a.optString("name")
+                    val costGp = a.optInt("cost_gp", 2000)
+                    val player = a.optString("player")
+                    addCardButton("$name — $player ($costGp GP)") {
+                        if (gp >= costGp) {
+                            gp -= costGp
+                            prefs.edit().putInt("gp", gp).apply()
+                            refreshTopBar()
+                            addInfoCard("🎉 تم التوقيع مع: $player")
                         } else {
-                            addCardButton("✅ تم فتح: $title ($clubName)") {}
+                            addInfoCard("⚠️ رصيد GP غير كافٍ.")
                         }
                     }
                 }
             }
-            "متجر" -> {
+            "المتجر" -> {
                 val items = pack.optJSONArray("store_items")
                 for (i in 0 until (items?.length() ?: 0)) {
-                    val label = items?.optString(i) ?: continue
-                    addCardButton("شراء: $label") {
-                        if (coins >= 30) {
-                            coins -= 30
-                            prefs.edit().putInt("coins", coins).apply()
+                    val item = items?.optJSONObject(i) ?: continue
+                    val name = item.optString("name")
+                    val costCoins = item.optInt("cost_coins", 30)
+                    val rewardGp = item.optInt("reward_gp", 1500)
+                    addCardButton("$name ($costCoins عملة -> +$rewardGp GP)") {
+                        if (coins >= costCoins) {
+                            coins -= costCoins
+                            gp += rewardGp
+                            prefs.edit().putInt("coins", coins).putInt("gp", gp).apply()
                             refreshTopBar()
-                            addCardButton("✅ تم الشراء بنجاح: $label") {}
+                            addInfoCard("✅ تم الشراء وإضافة +$rewardGp GP.")
                         } else {
-                            addCardButton("⚠️ رصيد العملات غير كافٍ.") {}
+                            addInfoCard("⚠️ رصيد العملات غير كافٍ.")
                         }
                     }
                 }
             }
-            "أكاديمية" -> {
+            "المهمات" -> {
+                val missions = pack.optJSONArray("missions")
+                for (i in 0 until (missions?.length() ?: 0)) {
+                    val mText = missions?.optString(i) ?: continue
+                    addCardButton("إتمام: $mText") {
+                        gp += 1500
+                        coins += 15
+                        prefs.edit().putInt("gp", gp).putInt("coins", coins).apply()
+                        refreshTopBar()
+                        addInfoCard("🏆 تم استلام المكافأة (+1500 GP و +15 عملة).")
+                    }
+                }
+            }
+            "الأكاديمية" -> {
                 val drills = pack.optJSONArray("academy_drills")
                 for (i in 0 until (drills?.length() ?: 0)) {
                     val drill = drills?.optString(i) ?: continue
-                    addCardButton("تدريب: $drill (+500 GP)") {
-                        gp += 500
+                    addCardButton("تدريب: $drill (+1000 GP)") {
+                        gp += 1000
                         prefs.edit().putInt("gp", gp).apply()
                         refreshTopBar()
-                        addCardButton("🎯 أتممت التدريب وحصلت على +500 GP") {}
+                        addInfoCard("🎯 تم إكمال التدريب (+1000 GP).")
                     }
                 }
             }
-            "إضافات" -> {
-                val extras = listOf(
-                    "معلومات المستخدم: $captain | الرمز: $inviteCode",
-                    "إعدادات اللعبة: طقم أزرق وذهبي",
-                    "الشؤون القانونية والخصوصية: مشروع مستقل ZayNova",
-                    "الدعم والمساعدة: مجتمع ZayedNova",
-                    "دعوة: شارك رمز النادي $inviteCode"
-                )
-                for (item in extras) {
-                    addCardButton(item) {
-                        if (item.startsWith("إعدادات اللعبة")) {
-                            matchView.applyKitColors("#0284C7", "#FACC15")
-                            addCardButton("✅ تم تحديث ألوان طقم النادي.") {}
-                        }
-                    }
-                }
+            "الإضافات" -> {
+                addInfoCard("المستخدم: $captain | رمز الدعوة: $inviteCode\nوضع التشغيل: بيانات مدمجة ومشفرة محلياً")
+                addCardButton("ضبط التكتيك: هجوم") { matchView.setTactic("هجوم") }
+                addCardButton("ضبط التكتيك: دفاع") { matchView.setTactic("دفاع") }
+                addCardButton("ضبط التكتيك: متوازن") { matchView.setTactic("متوازن") }
+            }
+            "البيانات" -> {
+                val raw = assets.open("zaynova_pack.json").bufferedReader().use { it.readText() }
+                addInfoCard(raw)
             }
         }
     }
@@ -304,12 +373,10 @@ class MainActivity : AppCompatActivity() {
         val tacticBtn = Button(this).apply {
             text = "تكتيك"
             setOnClickListener {
-                val tactics = pack.optJSONArray("match_config")
                 val list = listOf("متوازن", "هجوم", "دفاع")
                 val nextIdx = (prefs.getInt("tactic_idx", 0) + 1) % list.size
                 prefs.edit().putInt("tactic_idx", nextIdx).apply()
                 matchView.setTactic(list[nextIdx])
-                val _unused = tactics
             }
         }
         val resetBtn = Button(this).apply { text = "إعادة"; setOnClickListener { matchView.resetMatch() } }
@@ -321,14 +388,29 @@ class MainActivity : AppCompatActivity() {
         matchControlsBar.addView(resetBtn)
     }
 
+    private fun addInfoCard(textValue: String) {
+        val tv = TextView(this).apply {
+            text = textValue
+            textSize = 14f
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setBackgroundColor(Color.parseColor("#111827"))
+            setPadding(20, 16, 20, 16)
+        }
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, 0, 0, 12) }
+        panelContent.addView(tv, lp)
+    }
+
     private fun addCardButton(label: String, onClick: () -> Unit) {
         val btn = Button(this).apply {
             text = label
             textSize = 14f
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#111827"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
             setTextColor(Color.parseColor("#F8FAFC"))
-            setPadding(24, 20, 24, 20)
+            setPadding(24, 18, 24, 18)
             setOnClickListener { onClick() }
         }
         val lp = LinearLayout.LayoutParams(
