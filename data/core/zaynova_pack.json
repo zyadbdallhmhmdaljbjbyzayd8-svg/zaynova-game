@@ -1,0 +1,19 @@
+{
+  "app": "ZayNova",
+  "version": "1.0.0",
+  "club": "ZAYED NOVA ESPORTS",
+  "community": "ZayedNova",
+  "invite_code": "M-CALKMCPQAQD",
+  "captain": "zaeyd11",
+  "network_mode": "offline_first_low_bandwidth",
+  "tactics": {
+    "default": "balanced",
+    "presets": ["balanced", "high_press", "counter_attack"]
+  },
+  "match_config": {
+    "duration_seconds": 90,
+    "ball_friction": 0.982,
+    "sprint_stamina_drain": 1.4,
+    "stamina_recovery": 0.85
+  }
+}
