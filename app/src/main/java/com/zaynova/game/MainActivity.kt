@@ -32,8 +32,10 @@ class MainActivity : AppCompatActivity() {
     private var gp = 215000
     private var coins = 100
     private var teamPower = 3150
-    private var clubName = "ZAYED NOVA ESPORTS"
-    private var captain = "zaeyd11"
+    private var clubName = "NOVA ESPORTS CLUB"
+    private var managerHandle = "MEMBER-01"
+    private var activeLineup = "4-3-3 هجومي"
+    private var activeManagerRole = "مدرب التوازن والتكتيك"
     private var inviteCode = "M-CALKMCPQAQD"
     private var inMatch = false
     private var matchSecondsLeft = 90
@@ -60,15 +62,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val prefs = getSharedPreferences("zaynova_full_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences("zaynova_v150_prefs", Context.MODE_PRIVATE)
         val rawPack = assets.open("zaynova_pack.json").bufferedReader().use { it.readText() }
         pack = JSONObject(rawPack)
 
         gp = prefs.getInt("gp", pack.optInt("gp", 215000))
         coins = prefs.getInt("coins", pack.optInt("coins", 100))
         teamPower = prefs.getInt("team_power", pack.optInt("base_power", 3150))
-        clubName = prefs.getString("club_name", pack.optString("club", "ZAYED NOVA ESPORTS")) ?: "ZAYED NOVA ESPORTS"
-        captain = prefs.getString("captain", pack.optString("captain", "zaeyd11")) ?: "zaeyd11"
+        clubName = prefs.getString("club_name", pack.optString("club", "NOVA ESPORTS CLUB")) ?: "NOVA ESPORTS CLUB"
+        managerHandle = prefs.getString("manager_handle", pack.optString("manager_handle", "MEMBER-01")) ?: "MEMBER-01"
+        activeLineup = prefs.getString("lineup", "4-3-3 هجومي") ?: "4-3-3 هجومي"
+        activeManagerRole = prefs.getString("manager_role", "مدرب التوازن والتكتيك") ?: "مدرب التوازن والتكتيك"
         inviteCode = pack.optString("invite_code", "M-CALKMCPQAQD")
 
         val matchDuration = pack.optJSONObject("match_config")?.optInt("duration_seconds", 90) ?: 90
@@ -102,6 +106,7 @@ class MainActivity : AppCompatActivity() {
             "النادي",
             "المباريات",
             "فريقي",
+            "المدربون",
             "العقود",
             "المتجر",
             "المهمات",
@@ -194,7 +199,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         guideText = TextView(this).apply {
-            text = "دليل الوضع — $clubName ($captain | $inviteCode)"
+            text = "دليل الوضع — $clubName ($managerHandle | $inviteCode)"
             textSize = 12f
             setTextColor(Color.parseColor("#CBD5E1"))
             gravity = Gravity.CENTER
@@ -216,7 +221,7 @@ class MainActivity : AppCompatActivity() {
     private fun finishMatch() {
         exitMatchMode()
         gp += 1000
-        getSharedPreferences("zaynova_full_prefs", Context.MODE_PRIVATE).edit().putInt("gp", gp).apply()
+        getSharedPreferences("zaynova_v150_prefs", Context.MODE_PRIVATE).edit().putInt("gp", gp).apply()
         refreshTopBar()
         panelContent.removeAllViews()
         addInfoCard("🏁 انتهت المباراة! تم إضافة مكافأة +1000 GP إلى رصيد $clubName.")
@@ -254,7 +259,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val clubTv = TextView(this).apply {
-            text = "$clubName | $captain"
+            text = "$clubName | $activeLineup"
             setTextColor(Color.WHITE)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
@@ -272,27 +277,27 @@ class MainActivity : AppCompatActivity() {
 
         when (section) {
             "النادي" -> {
-                addInfoCard("النادي: $clubName\nالقائد: $captain | الرمز: $inviteCode\nقوة الفريق: $teamPower")
+                addInfoCard("النادي: $clubName\nالمعرف: $managerHandle | الرمز: $inviteCode\nالخطة: $activeLineup | المدرب النشط: $activeManagerRole\nقوة الفريق: $teamPower")
                 val clubInput = EditText(this).apply {
                     hint = "اسم النادي الخاص بك"
                     setText(clubName)
                     setTextColor(Color.WHITE)
                     setHintTextColor(Color.GRAY)
                 }
-                val capInput = EditText(this).apply {
-                    hint = "اسم القائد"
-                    setText(captain)
+                val handleInput = EditText(this).apply {
+                    hint = "معرف الحساب أو المدرب"
+                    setText(managerHandle)
                     setTextColor(Color.WHITE)
                     setHintTextColor(Color.GRAY)
                 }
                 panelContent.addView(clubInput)
-                panelContent.addView(capInput)
+                panelContent.addView(handleInput)
                 addCardButton("حفظ واعتماد بيانات النادي") {
-                    clubName = clubInput.text.toString().trim().ifEmpty { "ZAYED NOVA ESPORTS" }
-                    captain = capInput.text.toString().trim().ifEmpty { "zaeyd11" }
-                    prefs.edit().putString("club_name", clubName).putString("captain", captain).apply()
+                    clubName = clubInput.text.toString().trim().ifEmpty { "NOVA ESPORTS CLUB" }
+                    managerHandle = handleInput.text.toString().trim().ifEmpty { "MEMBER-01" }
+                    prefs.edit().putString("club_name", clubName).putString("manager_handle", managerHandle).apply()
                     refreshTopBar()
-                    addInfoCard("✅ تم تحديث النادي: $clubName ($captain)")
+                    addInfoCard("✅ تم حفظ بيانات النادي: $clubName ($managerHandle)")
                 }
                 addCardButton("بدء مباراة فورية الآن") { startMatchMode() }
             }
@@ -306,14 +311,52 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             "فريقي" -> {
-                addInfoCard("قوة الفريق الحالية: $teamPower")
-                val squad = pack.optJSONArray("squad")
-                for (i in 0 until (squad?.length() ?: 0)) {
-                    val p = squad?.optJSONObject(i) ?: continue
-                    addInfoCard("اللاعب: ${p.optString("name")} | المركز: ${p.optString("pos")} | التقييم: ${p.optInt("ovr")}")
+                addInfoCard("قوة الفريق: $teamPower | الخطة الحالية: $activeLineup")
+                val lineups = pack.optJSONArray("lineups")
+                for (i in 0 until (lineups?.length() ?: 0)) {
+                    val lName = lineups?.optString(i) ?: continue
+                    addCardButton("اعتماد خطة: $lName") {
+                        activeLineup = lName
+                        prefs.edit().putString("lineup", activeLineup).apply()
+                        refreshTopBar()
+                        addInfoCard("✅ تم تغيير الخطة إلى: $activeLineup")
+                    }
+                }
+                val slots = pack.optJSONArray("squad_slots")
+                for (i in 0 until (slots?.length() ?: 0)) {
+                    val s = slots?.optJSONObject(i) ?: continue
+                    addInfoCard("المركز: ${s.optString("slot")} (${s.optString("role_code")}) | التقييم: ${s.optInt("rating")}")
                 }
                 addCardButton("طقم أزرق وذهبي") { matchView.applyKitColors("#0284C7", "#FACC15") }
                 addCardButton("طقم قرمزي وأبيض") { matchView.applyKitColors("#DC2626", "#FFFFFF") }
+            }
+            "المدربون" -> {
+                addInfoCard("المدرب الفني النشط حالياً: $activeManagerRole")
+                val managers = pack.optJSONArray("managers")
+                for (i in 0 until (managers?.length() ?: 0)) {
+                    val mgr = managers?.optJSONObject(i) ?: continue
+                    val role = mgr.optString("role")
+                    val style = mgr.optString("style")
+                    val bonus = mgr.optInt("bonus", 20)
+                    val costGp = mgr.optInt("cost_gp", 1500)
+                    addCardButton("$role ($style) — تكلفة: $costGp GP | +$bonus قوة") {
+                        if (gp >= costGp) {
+                            gp -= costGp
+                            teamPower += bonus
+                            activeManagerRole = role
+                            matchView.setTeamPower(teamPower)
+                            prefs.edit()
+                                .putInt("gp", gp)
+                                .putInt("team_power", teamPower)
+                                .putString("manager_role", activeManagerRole)
+                                .apply()
+                            refreshTopBar()
+                            addInfoCard("✅ تم تعيين $role ورفع قوة الفريق إلى $teamPower")
+                        } else {
+                            addInfoCard("⚠️ رصيد GP غير كافٍ.")
+                        }
+                    }
+                }
             }
             "العقود" -> {
                 val agents = pack.optJSONArray("agents")
@@ -321,16 +364,16 @@ class MainActivity : AppCompatActivity() {
                     val a = agents?.optJSONObject(i) ?: continue
                     val name = a.optString("name")
                     val costGp = a.optInt("cost_gp", 2000)
-                    val player = a.optString("player")
+                    val slotLabel = a.optString("slot_label")
                     val bonus = a.optInt("power_bonus", 20)
-                    addCardButton("$name — $player ($costGp GP | +$bonus قوة)") {
+                    addCardButton("$name — $slotLabel ($costGp GP | +$bonus قوة)") {
                         if (gp >= costGp) {
                             gp -= costGp
                             teamPower += bonus
                             matchView.setTeamPower(teamPower)
                             prefs.edit().putInt("gp", gp).putInt("team_power", teamPower).apply()
                             refreshTopBar()
-                            addInfoCard("🎉 تم التوقيع مع: $player (قوة الفريق الآن: $teamPower)")
+                            addInfoCard("🎉 تم التعاقد على: $slotLabel (قوة الفريق الآن: $teamPower)")
                         } else {
                             addInfoCard("⚠️ رصيد GP غير كافٍ.")
                         }
@@ -388,7 +431,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             "الإضافات" -> {
-                addInfoCard("المستخدم: $captain | رمز الدعوة: $inviteCode\nوضع التشغيل: بيانات مدمجة ومشفرة محلياً")
+                addInfoCard("المعرف: $managerHandle | رمز الدعوة: $inviteCode\nوضع التشغيل: بيانات مدمجة ومشفرة محلياً")
                 addCardButton("ضبط التكتيك: هجوم") { matchView.setTactic("هجوم") }
                 addCardButton("ضبط التكتيك: دفاع") { matchView.setTactic("دفاع") }
                 addCardButton("ضبط التكتيك: متوازن") { matchView.setTactic("متوازن") }

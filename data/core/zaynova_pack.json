@@ -1,45 +1,53 @@
 {
   "app": "ZayNova",
-  "version": "1.4.0",
-  "club": "ZAYED NOVA ESPORTS",
-  "community": "ZayedNova",
+  "version": "1.5.0",
+  "club": "NOVA ESPORTS CLUB",
+  "community": "NovaCommunity",
   "invite_code": "M-CALKMCPQAQD",
-  "captain": "zaeyd11",
+  "manager_handle": "MEMBER-01",
   "gp": 215000,
   "coins": 100,
   "base_power": 3150,
-  "squad": [
-    {"name": "زايد 11", "pos": "RWF", "ovr": 94},
-    {"name": "طارق نوفا", "pos": "CF", "ovr": 93},
-    {"name": "صقر عتمة", "pos": "LWF", "ovr": 92},
-    {"name": "حارس السد", "pos": "GK", "ovr": 91}
+  "lineups": ["4-3-3 هجومي", "4-4-2 متوازن", "3-5-2 استحواذ"],
+  "managers": [
+    {"role": "مدرب الهجوم الميداني", "style": "ضغط عالٍ وهجوم سريع", "bonus": 30, "cost_gp": 2000},
+    {"role": "مدرب التوازن والتكتيك", "style": "استحواذ وبناء من الخلف", "bonus": 20, "cost_gp": 1500},
+    {"role": "مدرب الدفاع والارتداد", "style": "تكتل منظم ومرتدات خاطفة", "bonus": 25, "cost_gp": 1800}
+  ],
+  "squad_slots": [
+    {"slot": "جناح أيمن", "role_code": "RWF", "rating": 92, "active": true},
+    {"slot": "مهاجم صريح", "role_code": "CF", "rating": 91, "active": true},
+    {"slot": "جناح أيسر", "role_code": "LWF", "rating": 90, "active": true},
+    {"slot": "محور وسط", "role_code": "CMF", "rating": 89, "active": true},
+    {"slot": "قلب دفاع", "role_code": "CB", "rating": 88, "active": true},
+    {"slot": "حارس مرمى", "role_code": "GK", "rating": 89, "active": true}
   ],
   "modes": [
-    {"id": "events", "title": "الفعاليات", "desc": "تحديات أسبوعية وودية لجمع GP والعملات"},
-    {"id": "league", "title": "الدوري", "desc": "منافسة تصنيفية وترقية المستويات"},
-    {"id": "my_league", "title": "الدوري الخاص بي", "desc": "بطولة داخلية لمجتمع ZayedNova"},
-    {"id": "custom_cup", "title": "بطولة مخصصة", "desc": "مواجهات سريعة ومباشرة مع الأصدقاء"},
-    {"id": "daily_trial", "title": "محاولات يومية", "desc": "تسديد ركلة يومية وربح نقاط خبرة وجوائز"}
+    {"id": "events", "title": "الفعاليات", "desc": "تحديات أسبوعية ضد الذكاء الاصطناعي أو المواجهات التنافسية"},
+    {"id": "league", "title": "الدوري", "desc": "منافسة تصنيفية للترقي بين المستويات وجمع الجوائز"},
+    {"id": "my_league", "title": "الدوري الخاص بي", "desc": "إدارة بطولة ودوري خاص بالفريق"},
+    {"id": "custom_cup", "title": "بطولة مخصصة", "desc": "إعداد مباراة أو بطولة مخصصة فورية"},
+    {"id": "daily_trial", "title": "محاولات يومية", "desc": "تسديد ركلة يومية للحصول على نقاط خبرة ومكافآت"}
   ],
   "agents": [
-    {"name": "وكيل الهجوم المميز", "cost_gp": 2500, "player": "قناص نوفا (95 OVR)", "power_bonus": 35},
-    {"name": "وكيل الوسط وصناعة اللعب", "cost_gp": 2000, "player": "مايسترو زايد (93 OVR)", "power_bonus": 25},
-    {"name": "وكيل الدفاع والصلابة", "cost_gp": 1800, "player": "صخرة الجبجبي (92 OVR)", "power_bonus": 20}
+    {"name": "وكيل التعاقد الأساسي", "cost_gp": 2000, "slot_label": "لاعب وسط متكامل (91)", "power_bonus": 25},
+    {"name": "وكيل الخط الأمامي", "cost_gp": 2500, "slot_label": "مهاجم جناح سريع (93)", "power_bonus": 35},
+    {"name": "وكيل الخط الخلفي", "cost_gp": 1800, "slot_label": "مدافع قلب صلب (90)", "power_bonus": 20}
   ],
   "store_items": [
-    {"name": "حزمة نادي ZAYED NOVA ESPORTS", "cost_coins": 50, "reward_gp": 3000, "power_bonus": 15},
-    {"name": "طقم الملعب الخاص بالمجتمع", "cost_coins": 30, "reward_gp": 1500, "power_bonus": 10},
-    {"name": "بطاقة تطوير المدرب واللاعبين", "cost_coins": 25, "reward_gp": 2000, "power_bonus": 15}
+    {"name": "حزمة دعم النادي", "cost_coins": 50, "reward_gp": 3000, "power_bonus": 15},
+    {"name": "طقم الملعب الاحترافي", "cost_coins": 30, "reward_gp": 1500, "power_bonus": 10},
+    {"name": "بطاقة تطوير الطاقم", "cost_coins": 25, "reward_gp": 2000, "power_bonus": 15}
   ],
   "missions": [
-    "سجّل هدفاً في وضع المباراة (+1500 GP)",
-    "أكمل تدريباً في الأكاديمية (+1000 GP و +15 عملة)",
-    "تعاقد مع لاعب جديد عبر الوكلاء (+20 عملة)"
+    "تسجيل هدف داخل وضع المباراة (+1500 GP)",
+    "إتمام حصة تدريبية في الأكاديمية (+1000 GP و +15 عملة)",
+    "إتمام صفقة تعاقد أو تطوير التشكيلة (+20 عملة)"
   ],
   "academy_drills": [
-    "تدريب التمرير السريع وفتح المساحات",
-    "تدريب التسديد الدقيق تحت الضغط",
-    "تدريب الانطلاق والارتداد الدفاعي"
+    "تدريب التمرير السريع وفتح الزوايا",
+    "تدريب التسديد نحو المرمى تحت الضغط",
+    "تدريب الانطلاق والعودة الدفاعية"
   ],
   "tactics": ["متوازن", "هجوم", "دفاع"],
   "match_config": {
