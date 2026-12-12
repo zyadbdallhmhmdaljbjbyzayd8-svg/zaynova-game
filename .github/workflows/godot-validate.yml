@@ -1,0 +1,54 @@
+name: ZAYED NOVA Godot Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feature/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s engine/godot/project.godot
+          test -s engine/godot/scenes/main.tscn
+          test -s engine/godot/scripts/main.gd
+          test -s engine/godot/scripts/touch_controls.gd
+          python3 -m json.tool data/core/zaynova_pack.json >/dev/null
+
+      - name: Download official Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          curl --fail --location --retry 3 "$URL" -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          GODOT="$(find /tmp/godot -maxdepth 2 -type f -name 'Godot*' | head -n 1)"
+          test -n "$GODOT"
+          chmod +x "$GODOT"
+          echo "GODOT_BIN=$GODOT" >> "$GITHUB_ENV"
+
+      - name: Parse and import Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor \
+            --path engine/godot \
+            --quit
+
+      - name: Report validation
+        run: echo "Godot project validation command completed."
